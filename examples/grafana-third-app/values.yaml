@@ -1,0 +1,34 @@
+# Values for the grafana/grafana Helm chart, GitOps-managed via Gitea + ArgoCD.
+# Bump replicas / adminPassword / dashboards here, commit+push, ArgoCD reconciles.
+
+replicas: 1
+
+adminUser: admin
+adminPassword: "ChangeMe123!"   # demo only -- use an ExternalSecret/SealedSecret for anything real
+
+persistence:
+  enabled: false   # ephemeral for this lab; dashboards reset on pod restart
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - grafana.lab.local
+  path: /
+
+# No datasource pre-provisioned here since this lab doesn't run Prometheus --
+# add one under `datasources:` (see the chart's values.yaml) once you deploy
+# a metrics source, otherwise Grafana comes up with an empty datasource list,
+# which is fine for proving the GitOps loop on its own.

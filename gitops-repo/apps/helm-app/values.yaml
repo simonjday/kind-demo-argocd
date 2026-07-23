@@ -1,0 +1,24 @@
+# Values for the podinfo helm chart, GitOps-managed via Gitea + ArgoCD.
+# Bump replicaCount / ui.message here, commit+push, ArgoCD reconciles.
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+
+ui:
+  message: "v1 - deployed via ArgoCD from Gitea"
+  color: "#34577c"
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: podinfo.lab.local
+      paths:
+        - path: /
+          pathType: Prefix
