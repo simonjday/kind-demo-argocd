@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# local scratch / generated
+*.bak
+/tmp/
+.kube/
+
+# editor
+.vscode/
+.idea/
+*.swp
