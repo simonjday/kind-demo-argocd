@@ -1,3 +1,7 @@
+*Screenshots below are from the actual lab, taken while writing this.*
+
+---
+
 # I Broke My Own GitOps Demo Three Times Before It Taught Me Anything
 
 ## Building a local kind + ArgoCD + Gitea lab on an M3 Mac — and why every failure was more instructive than a clean run would have been
