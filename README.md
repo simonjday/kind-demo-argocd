@@ -5,7 +5,7 @@ Docker on a laptop. Git is the only source of truth: commit a change, ArgoCD
 reconciles the cluster to match. No cloud account, no shared cluster.
 
 Built and documented step-by-step (including every bug hit along the way) in
-[**this Medium post**](#) — the short version is below; the full write-up,
+[**this Medium post**](https://medium.com/@simonjday/i-broke-my-own-gitops-demo-three-times-before-it-taught-me-anything-602279356591) — the short version is below; the full write-up,
 including a decision guide for app-of-apps vs. direct Application management,
 is in [`DEMO.md`](./DEMO.md).
 
