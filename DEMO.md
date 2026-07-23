@@ -290,6 +290,62 @@ changing. Rather than hiding it, narrate it — it's the whole point of the demo
 > to `60s` (see `02-install-argocd.sh`) so the demo doesn't drag — see §6 for the
 > tradeoff (more `repo-server` load) and how to change it on a running instance.
 
+### 5d. Proving self-heal reverted a manual change (not a poll, not luck)
+
+`selfHeal: true` (set on every Application in this lab) means a direct
+`kubectl` edit against a resource ArgoCD manages gets silently reverted —
+that's the whole pitch for drift detection. It's worth being able to prove
+*that's actually what happened*, rather than just "the replica count is
+back to what I expected," which could just as easily be explained by
+coincidence or a stale terminal. Three layers of evidence, cheapest first:
+
+**1. Kubernetes events — the plainest signal.** Scale a Deployment manually
+against the grain of what's in Git:
+
+```bash
+kubectl -n demo-plain-yaml scale deployment whoami --replicas=6
+kubectl get events -n demo-plain-yaml --sort-by='.lastTimestamp'
+```
+
+Within the poll interval you'll see both halves of the story back to back:
+
+```
+Scaled up replica set whoami-xxxxx from 4 to 6     <- your kubectl command
+Scaled down replica set whoami-xxxxx from 6 to 4   <- ArgoCD self-heal
+```
+
+**2. ArgoCD's own operation record.** Confirms ArgoCD itself ran a sync
+around that same timestamp, not just that the replica count happened to
+settle back down:
+
+```bash
+argocd app get demo-plain-yaml
+# or, for a scriptable timestamp:
+kubectl get application demo-plain-yaml -n argocd \
+  -o jsonpath='{.status.operationState.phase}  {.status.operationState.finishedAt}{"\n"}'
+```
+
+**3. The application-controller's logs — the actual smoking gun.** Events
+and operation timestamps are circumstantial; this line is ArgoCD explicitly
+recording *why* it synced:
+
+```bash
+kubectl -n argocd logs argocd-application-controller-0 --tail=500 \
+  | grep -A2 "SelfHealAttemptsCount:1"
+```
+
+`SelfHealAttemptsCount:1` on the `SyncOperation` is the tell — it's ArgoCD
+distinguishing "I synced because drift was detected" from a scheduled poll
+sync or a manual `argocd app sync`. Followed a few lines later by
+`deployment.apps/whoami configured` and `successfully synced (all tasks
+run)`, which is the revert actually landing.
+
+All three layers should point at the same few-second window. If they don't
+— e.g. the controller log shows no `SelfHealAttemptsCount:1` around when
+the replica count changed back — something other than self-heal reverted
+it (a second `kubectl` command, a CI job, another person), which is
+exactly the kind of gap this technique is for catching.
+
 ## 6. Why ArgoCD (and where it costs you)
 
 **Pros**
