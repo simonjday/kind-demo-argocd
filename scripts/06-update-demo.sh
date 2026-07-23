@@ -15,7 +15,9 @@ cd "${WORKDIR}"
 
 # --- the actual "update" ---
 # 1. scale out replicas
-# 2. change the podinfo UI message/color to prove the new version is live
+# 2. change the podinfo UI message to prove the new version is live
+#    (ui.color is set too, but the podinfo UI doesn't render it prominently --
+#    the message text is the reliable visual cue, not the background color)
 sed -i.bak \
   -e 's/^replicaCount:.*/replicaCount: 3/' \
   apps/helm-app/values.yaml

@@ -69,6 +69,10 @@ GitOps that no flavor of GitOps fully escapes), and applying the single
 > `repository`/`tag` at a maintained Postgres image instead (e.g. plain
 > `docker.io/library/postgres`) rather than re-enabling the Bitnami subchart.
 
+Confirms as a single pod, no `gitea-postgresql-0`/`gitea-redis-cluster-*`:
+
+![kubectl -n gitea get pods showing a single healthy gitea pod](docs-images/03-gitea-pod.png)
+
 - Docker Desktop (Apple Silicon build), running, with ≥4 CPUs / 6GB RAM allocated
 - `kind`, `kubectl`, `helm`, `git`, `argocd` CLI, `envsubst` (`brew install gettext`)
 - Add to `/etc/hosts`:
@@ -118,6 +122,14 @@ curl -H 'Host: whoami.lab.local' http://127.0.0.1:8080/
 curl -H 'Host: podinfo.lab.local' http://127.0.0.1:8080/
 ```
 
+Expected state at this point — both apps plus `root` itself, all `Synced`/`Healthy`:
+
+![kubectl get application -n argocd showing all three apps Synced and Healthy](docs-images/04-kubectl-app-list.png)
+
+Same thing in the ArgoCD UI (`http://argocd.lab.local:8080`):
+
+![ArgoCD UI showing demo-plain-yaml, demo-helm-podinfo, and root all green](docs-images/01-argocd-ui-apps.png)
+
 ### 4a. Switching an already-running instance between the two modes
 
 **From direct management to app-of-apps** (adopting self-service onboarding
@@ -166,7 +178,9 @@ commit, not a cluster operation:
 
 1. Clones `gitops-repo` from Gitea
 2. Edits `apps/helm-app/values.yaml`: `replicaCount: 1 → 3`, changes the podinfo UI
-   message/color (visible proof of the new rollout)
+   message (the visible proof of the new rollout — `ui.color` is also set in
+   values.yaml, but in practice the podinfo UI doesn't render it prominently
+   enough to be a reliable visual cue; the message text is what to look at)
 3. Bumps `targetRevision` in `argocd-apps/app-helm.yaml` from chart `6.7.1 → 6.8.0`
    (an actual Helm chart version upgrade, not just a values change) — this
    lives in Git too, because `root` reads `argocd-apps/` from Gitea and
