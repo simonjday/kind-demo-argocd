@@ -173,8 +173,8 @@ managing, including the two demo apps and everything underneath them.
 
 ## 5. The update flow (Helm chart upgrade via GitOps)
 
-`scripts/06-update-demo.sh` demonstrates the core GitOps promise — an update is a git
-commit, not a cluster operation:
+`scripts/06-update-demo.sh` demonstrates the core GitOps promise on the
+**Helm-based** app — an update is a git commit, not a cluster operation:
 
 1. Clones `gitops-repo` from Gitea
 2. Edits `apps/helm-app/values.yaml`: `replicaCount: 1 → 3`, changes the podinfo UI
@@ -200,7 +200,30 @@ push. Never `kubectl edit`, never `helm upgrade` by hand against the cluster.
 > rather than a commit — nothing would be reading `argocd-apps/app-helm.yaml`
 > from Git in that mode. See §6.
 
-### 5a. Plain `git commit` workflow (no wrapper script)
+### 5a. The same flow on the plain-YAML app
+
+`scripts/06b-update-demo-plain-yaml.sh` is the same idea applied to
+`demo-plain-yaml` — worth having as its own script because it proves the
+GitOps loop isn't Helm-specific; a bare Deployment manifest gets the exact
+same treatment:
+
+1. Clones `gitops-repo` from Gitea
+2. Edits `apps/plain-yaml-app/deployment.yaml`: `replicas: 2 → 4` — a plain
+   Kubernetes manifest, no chart, no values file, no multi-source Application
+3. Commits and pushes to Gitea
+4. Either waits for the poll interval or forces it: `argocd app sync demo-plain-yaml`
+5. `traefik/whoami` echoes back its own pod hostname on every request, so
+   curling it a few times shows requests landing on different pods — a
+   quick visible "it actually scaled" signal, same role `ui.message` plays
+   for podinfo:
+   ```bash
+   curl -H 'Host: whoami.lab.local' http://127.0.0.1:8080/ | grep Hostname
+   ```
+
+Run it directly, or do it by hand the same way as §5b below, just editing
+`apps/plain-yaml-app/deployment.yaml` instead of a Helm values file.
+
+### 5b. Plain `git commit` workflow (no wrapper script)
 
 Run once to get a persistent local clone with stored credentials:
 
@@ -229,7 +252,7 @@ To bump the chart version itself (not just values), edit
 `argocd-apps/app-helm.yaml`'s `targetRevision` in the same clone and commit/push the
 same way — `root` will pick up the change and re-apply that Application spec.
 
-### 5b. Narrating the wait, live
+### 5c. Narrating the wait, live
 
 The poll interval means there's a visible gap between `git push` and the cluster
 changing. Rather than hiding it, narrate it — it's the whole point of the demo:
