@@ -11,6 +11,11 @@ configs:
   params:
     server.insecure: true   # TLS terminated at ingress in this lab
   cm:
+    # argo-helm's chart default here is the literal placeholder
+    # https://argocd.example.com -- left unset, ArgoCD uses that for
+    # redirects including logout, sending the browser to a domain that
+    # doesn't exist instead of back to this lab's actual host.
+    url: http://argocd.lab.local:8080
     # Default is 180s. Shortened for live demos so the git-push -> sync gap
     # doesn't drag; in production leave this at default or higher and rely
     # on a webhook for responsiveness instead (see DEMO.md postscript).
